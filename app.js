@@ -75,7 +75,7 @@ function moveRent(by) {
 const progress = (i) => `<div class="ea-progress"><div class="ea-progress__label"><span>Въпрос ${i} от 4</span></div>
   <div class="ea-progress__track" role="progressbar" aria-label="Напредък" aria-valuemin="0" aria-valuemax="4" aria-valuenow="${i}"><div class="ea-progress__fill" data-width="${i * 25}"></div></div></div>`;
 const question = (i, title, lead, body) => `<div class="ea-stack ea-stack--lg">${progress(i)}
-  <div class="ea-stack ea-stack--sm"><h1 class="ea-title" tabindex="-1">${title}</h1><p class="ea-lead">${lead}</p></div>${body}</div>`;
+  <div class="ea-stack ea-stack--sm"><h1 class="ea-title" tabindex="-1">${title}</h1><p class="ea-lead">${lead}</p>${i > 1 || places ? '' : '<p class="ea-note">Накрая ще ти трябва код от Patreon.</p>'}</div>${body}</div>`;
 const choice = (type, name, value, label, small, on) => `<label class="ea-choice"><input type="${type}" name="${name}" value="${value}"${on ? ' checked' : ''}>
   <span class="ea-choice__text">${label}<small>${small}</small></span></label>`;
 const bar = (label, { back = true, off = false } = {}) => `<div class="ea-bar">${back ? '<button class="ea-btn ea-btn--secondary" data-do="back">Назад</button>' : ''}
