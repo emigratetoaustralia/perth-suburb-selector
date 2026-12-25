@@ -193,8 +193,8 @@ function gate(found, near) {
       <div class="ea-field"><label class="ea-field__label" for="code">Код за достъп</label>
       <input class="ea-input" id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="code-error">
       <p class="ea-field__error" id="code-error" role="alert"></p></div>
-      <button class="ea-btn ea-btn--primary ea-btn--full">Отключи</button>
-      <a class="ea-btn ea-btn--quiet start outdent" href="${POST}" target="_blank" rel="noopener">Вземи кода от Patreon${icon('ext')}</a></form>`,
+      <div class="ea-stack ea-stack--sm"><button class="ea-btn ea-btn--primary ea-btn--full">Отключи</button>
+      <a class="ea-btn ea-btn--secondary ea-btn--full" href="${POST}" target="_blank" rel="noopener">Вземи кода от Patreon${icon('ext')}</a></div></form>`,
   };
 }
 
