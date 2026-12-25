@@ -49,6 +49,24 @@ export function match(suburbs, answers) {
 export const countInRent = (suburbs, home, maxRent) =>
   suburbs.filter((s) => s.rent[home] != null && s.rent[home] <= maxRent).length;
 
+// One very dear suburb stretches a plain slider so far that every other rent is squeezed into its
+// start. Then the first half of the slider ends near the middle suburb instead. Null: no need.
+export function bend(suburbs, home, min, max) {
+  const rents = suburbs.map((s) => s.rent[home]).filter((r) => r != null).sort((a, b) => a - b);
+  const middle = Math.ceil(rents[Math.floor(rents.length / 2)] / 100) * 100;
+  return middle > min && (min + max) / 2 > middle * 1.25 ? middle : null;
+}
+export const SLIDER = 1000; // slider positions, 0 to 1000
+export function toPosition(rent, { min, mid, max }) {
+  const m = mid ?? (min + max) / 2, half = SLIDER / 2;
+  return rent <= m ? ((rent - min) / (m - min)) * half : half + ((rent - m) / (max - m)) * half;
+}
+export function toRent(position, { min, mid, max }) {
+  const m = mid ?? (min + max) / 2, half = SLIDER / 2;
+  const rent = position <= half ? min + (position / half) * (m - min) : m + ((position - half) / half) * (max - m);
+  return Math.min(max, Math.max(min, Math.round(rent / 10) * 10));
+}
+
 export function rentRange(suburbs, home) {
   const rents = suburbs.map((s) => s.rent[home]).filter((r) => r != null);
   return { min: Math.min(...rents), max: Math.max(...rents) };

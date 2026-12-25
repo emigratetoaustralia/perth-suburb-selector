@@ -1,4 +1,4 @@
-import { match, countInRent, rentRange, easiestChange, monthly } from './match.js';
+import { match, countInRent, rentRange, bend, toPosition, toRent, SLIDER, easiestChange, monthly } from './match.js';
 import { openWithCode, openWithKey } from './vault.js';
 
 const POST = 'https://www.patreon.com/posts/perth-suburb-za-159034245';
@@ -62,7 +62,13 @@ const icon = (name, cls = '') => `<svg class="ea-icon ${cls}" viewBox="0 0 24 24
 // Slider range: from just under the cheapest suburb to just over the dearest.
 function limits(home) {
   const { min, max } = rentRange(data.suburbs, home);
-  return { min: Math.floor((min - 1) / 50) * 50, max: Math.ceil(max / 50) * 50 };
+  const low = Math.floor((min - 1) / 50) * 50, high = Math.ceil(max / 50) * 50;
+  return { min: low, mid: bend(data.suburbs, home, low, high), max: high };
+}
+function moveRent(by) {
+  const { min, max } = limits(answers.home);
+  set({ maxRent: Math.min(max, Math.max(min, answers.maxRent + by)) });
+  paintRent();
 }
 
 // ---------- Screens. Each returns { html, bar, back, ready } ----------
@@ -90,7 +96,7 @@ const screens = {
   },
 
   naem() {
-    const { min, max } = limits(answers.home);
+    const { min, mid, max } = limits(answers.home);
     if (answers.maxRent == null || answers.maxRent < min || answers.maxRent > max) {
       const rents = data.suburbs.map((s) => s.rent[answers.home]).filter(Boolean).sort((a, b) => a - b);
       set({ maxRent: Math.round(rents[Math.floor(rents.length / 2)] / 10) * 10 });
@@ -100,9 +106,9 @@ const screens = {
         `<div class="ea-card ea-stack"><div><label class="ea-field__label" for="rent">Най-много на седмица</label>
           <div class="ea-amount" id="amount"></div><p class="ea-note" id="month"></p></div>
           <div class="stepper"><button class="ea-btn ea-btn--secondary" data-rent="-10" aria-label="С AUD 10 по-малко">${icon('minus')}</button>
-          <input class="ea-slider" id="rent" type="range" min="${min}" max="${max}" step="10" value="${answers.maxRent}">
+          <input class="ea-slider" id="rent" type="range" min="0" max="${SLIDER}" step="1">
           <button class="ea-btn ea-btn--secondary" data-rent="10" aria-label="С AUD 10 повече">${icon('plus')}</button></div>
-          <div class="split ea-note"><span>${aud(min)}</span><span>${aud(max)}</span></div></div>
+          <div class="scale ea-note"><span>${aud(min)}</span>${mid ? `<span>${aud(mid)}</span>` : ''}<span>${aud(max)}</span></div></div>
         <div class="ea-stack ea-stack--sm" aria-live="polite"><p class="ea-h3" id="count"></p><p class="ea-lead" id="more"></p></div>`),
       bar: bar('Продължи'),
       ready: paintRent,
@@ -217,13 +223,13 @@ function card(r, isNear) {
 }
 
 function paintRent() {
-  const { min, max } = limits(answers.home);
+  const position = toPosition(answers.maxRent, limits(answers.home));
   const slider = document.getElementById('rent');
   const now = countInRent(data.suburbs, answers.home, answers.maxRent);
   const more = countInRent(data.suburbs, answers.home, answers.maxRent + 50);
   const total = countInRent(data.suburbs, answers.home, Infinity);
-  slider.value = answers.maxRent;
-  slider.style.setProperty('--fill', `${((answers.maxRent - min) / (max - min)) * 100}%`);
+  slider.value = Math.round(position);
+  slider.style.setProperty('--fill', `${(position / SLIDER) * 100}%`);
   slider.setAttribute('aria-valuetext', `AUD ${answers.maxRent} на седмица`);
   document.getElementById('amount').innerHTML = aud(answers.maxRent);
   document.getElementById('month').innerHTML = `Около ${aud(monthly(answers.maxRent))} на месец`;
@@ -271,11 +277,7 @@ function next() {
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-do],[data-rent],[data-change]');
   if (!el) return;
-  if (el.dataset.rent) {
-    const { min, max } = limits(answers.home);
-    set({ maxRent: Math.min(max, Math.max(min, answers.maxRent + Number(el.dataset.rent))) });
-    return paintRent();
-  }
+  if (el.dataset.rent) return moveRent(Number(el.dataset.rent));
   if (el.dataset.change) { set(el.dataset.change === 'rent' ? { maxRent: Number(el.dataset.to) } : { maxTrain: Number(el.dataset.to) }); render(); return main.querySelector('h1').focus(); }
   if (el.dataset.do === 'next') next();
   if (el.dataset.do === 'back') go(STEPS[STEPS.indexOf(current.name) - 1]);
@@ -285,7 +287,12 @@ document.addEventListener('click', (e) => {
 back.addEventListener('click', () => go(current.back));
 
 main.addEventListener('input', (e) => {
-  if (e.target.id === 'rent') { set({ maxRent: Number(e.target.value) }); paintRent(); }
+  if (e.target.id === 'rent') { set({ maxRent: toRent(Number(e.target.value), limits(answers.home)) }); paintRent(); }
+});
+// The slider moves in positions, not dollars, so the arrow keys are told what AUD 10 is.
+main.addEventListener('keydown', (e) => {
+  const by = { ArrowRight: 10, ArrowUp: 10, ArrowLeft: -10, ArrowDown: -10, PageUp: 100, PageDown: -100 }[e.key];
+  if (e.target.id === 'rent' && by) { e.preventDefault(); moveRent(by); }
 });
 main.addEventListener('change', (e) => {
   const { name, value, checked } = e.target;
